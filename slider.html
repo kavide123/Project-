@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Photo Gallery | Image Slider</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cream: #f5f0e8;
+      --charcoal: #1a1a1a;
+      --gold: #c9a84c;
+      --gold-light: #e8c97a;
+      --warm-gray: #8a8070;
+      --panel-bg: #1e1c18;
+      --slide-height: 560px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background-color: var(--charcoal);
+      color: var(--cream);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── HEADER ── */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.4rem 3rem;
+      background: rgba(26,26,26,0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(201,168,76,0.2);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem;
+      color: var(--gold);
+      letter-spacing: 0.04em;
+    }
+    nav a {
+      color: var(--cream);
+      text-decoration: none;
+      margin-left: 2rem;
+      font-size: 0.85rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.7;
+      transition: opacity 0.2s;
+    }
+    nav a:hover { opacity: 1; color: var(--gold); }
+
+    /* ── HERO ── */
+    .hero {
+      text-align: center;
+      padding: 5rem 2rem 3rem;
+      background: radial-gradient(ellipse at top, #2a2515 0%, var(--charcoal) 65%);
+    }
+    .hero-label {
+      font-size: 0.75rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 1rem;
+    }
+    .hero h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.2rem, 6vw, 4rem);
+      line-height: 1.15;
+      color: var(--cream);
+      margin-bottom: 1rem;
+    }
+    .hero h1 em { color: var(--gold); font-style: italic; }
+    .hero p {
+      max-width: 480px;
+      margin: 0 auto;
+      color: var(--warm-gray);
+      font-size: 0.95rem;
+      line-height: 1.7;
+    }
+    .gold-line {
+      width: 60px;
+      height: 2px;
+      background: var(--gold);
+      margin: 2rem auto 0;
+    }
+
+    /* ── SLIDER WRAPPER ── */
+    .slider-section {
+      max-width: 1100px;
+      margin: 3rem auto 2rem;
+      padding: 0 1.5rem;
+    }
+
+    .slider-container {
+      position: relative;
+      width: 100%;
+      border-radius: 4px;
+      overflow: hidden;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+      background: #111;
+    }
+
+    /* ── SLIDES ── */
+    .slide {
+      display: none;
+      position: relative;
+      width: 100%;
+      height: var(--slide-height);
+      animation: fadeIn 0.7s ease;
+    }
+    .slide.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(1.02); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    .slide img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Gradient overlay */
+    .slide::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to top,
+        rgba(0,0,0,0.75) 0%,
+        rgba(0,0,0,0.1) 50%,
+        transparent 100%
+      );
+      pointer-events: none;
+    }
+
+    /* ── CAPTION OVERLAY (Extra Credit) ── */
+    .caption {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      padding: 2.5rem 2.5rem 1.8rem;
+      pointer-events: none;
+    }
+    .caption-tag {
+      display: inline-block;
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold);
+      border: 1px solid var(--gold);
+      padding: 0.2rem 0.6rem;
+      border-radius: 2px;
+      margin-bottom: 0.6rem;
+    }
+    .caption h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.4rem, 3vw, 2rem);
+      color: #fff;
+      line-height: 1.2;
+    }
+    .caption p {
+      font-size: 0.85rem;
+      color: rgba(255,255,255,0.7);
+      margin-top: 0.4rem;
+    }
+
+    /* ── SLIDE COUNTER ── */
+    .slide-counter {
+      position: absolute;
+      top: 1.2rem;
+      right: 1.5rem;
+      z-index: 10;
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+      color: rgba(255,255,255,0.6);
+      background: rgba(0,0,0,0.35);
+      padding: 0.3rem 0.7rem;
+      border-radius: 20px;
+      backdrop-filter: blur(4px);
+    }
+    .slide-counter span { color: var(--gold-light); font-weight: 500; }
+
+    /* ── PREV / NEXT BUTTONS ── */
+    .btn-prev, .btn-next {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 20;
+      background: rgba(26,26,26,0.7);
+      border: 1px solid rgba(201,168,76,0.4);
+      color: var(--gold);
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: background 0.25s, border-color 0.25s, transform 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(6px);
+    }
+    .btn-prev { left: 1.2rem; }
+    .btn-next { right: 1.2rem; }
+    .btn-prev:hover, .btn-next:hover {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--charcoal);
+      transform: translateY(-50%) scale(1.08);
+    }
+
+    /* ── PROGRESS BAR ── */
+    .progress-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 3px;
+      background: var(--gold);
+      z-index: 20;
+      width: 0%;
+      transition: width 0.1s linear;
+    }
+
+    /* ── PLAY/PAUSE TOGGLE ── */
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      margin-top: 1.4rem;
+    }
+    .btn-playpause {
+      background: transparent;
+      border: 1px solid rgba(201,168,76,0.35);
+      color: var(--gold);
+      padding: 0.5rem 1.3rem;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .btn-playpause:hover {
+      background: var(--gold);
+      color: var(--charcoal);
+    }
+
+    /* ── DOT INDICATORS ── */
+    .dots {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warm-gray);
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.2s;
+      padding: 0;
+    }
+    .dot.active {
+      background: var(--gold);
+      transform: scale(1.3);
+    }
+
+    /* ── THUMBNAILS (Extra Credit) ── */
+    .thumbnails {
+      display: flex;
+      gap: 0.6rem;
+      margin-top: 1rem;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--gold) transparent;
+    }
+    .thumb {
+      flex: 0 0 calc(25% - 0.5rem);
+      height: 80px;
+      border-radius: 3px;
+      overflow: hidden;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: border-color 0.2s, opacity 0.2s, transform 0.2s;
+      opacity: 0.5;
+    }
+    .thumb:hover { opacity: 0.8; transform: translateY(-2px); }
+    .thumb.active { border-color: var(--gold); opacity: 1; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* ── ABOUT / FOOTER SECTIONS ── */
+    .about-section {
+      max-width: 700px;
+      margin: 5rem auto;
+      padding: 0 2rem;
+      text-align: center;
+    }
+    .about-section h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.8rem;
+      color: var(--gold);
+      margin-bottom: 1rem;
+    }
+    .about-section p {
+      color: var(--warm-gray);
+      line-height: 1.8;
+      font-size: 0.95rem;
+    }
+
+    footer {
+      text-align: center;
+      padding: 2rem;
+      border-top: 1px solid rgba(201,168,76,0.15);
+      font-size: 0.78rem;
+      color: var(--warm-gray);
+      letter-spacing: 0.06em;
+    }
+    footer span { color: var(--gold); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      :root { --slide-height: 320px; }
+      header { padding: 1rem 1.5rem; }
+      nav { display: none; }
+      .hero { padding: 3rem 1.5rem 2rem; }
+      .btn-prev, .btn-next { width: 38px; height: 38px; font-size: 0.9rem; }
+      .caption { padding: 1.5rem 1.2rem 1.2rem; }
+      .thumb { flex: 0 0 calc(25% - 0.45rem); height: 58px; }
+    }
+    @media (max-width: 480px) {
+      :root { --slide-height: 240px; }
+      .caption h2 { font-size: 1.1rem; }
+      .caption p { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<header>
+  <div class="logo">MyPortfolio</div>
+  <nav>
+    <a href="#">Home</a>
+    <a href="#gallery">Gallery</a>
+    <a href="#about">About</a>
+  </nav>
+</header>
+
+<!-- ── HERO ── -->
+<section class="hero">
+  <p class="hero-label">Photography &amp; Moments</p>
+  <h1>Captured in <em>Light</em><br>and Shadow</h1>
+  <p>A curated collection of images that tell a story — explore the gallery below and let each slide take you somewhere new.</p>
+  <div class="gold-line"></div>
+</section>
+
+<!-- ── SLIDER ── -->
+<section class="slider-section" id="gallery">
+
+  <div class="slider-container" id="slider">
+
+    <!-- SLIDE COUNTER -->
+    <div class="slide-counter">
+      <span id="currentSlide">1</span> / <span id="totalSlides">5</span>
+    </div>
+
+    <!-- PREV / NEXT -->
+    <button class="btn-prev" onclick="changeSlide(-1)" aria-label="Previous slide">&#8592;</button>
+    <button class="btn-next" onclick="changeSlide(1)"  aria-label="Next slide">&#8594;</button>
+
+    <!-- PROGRESS BAR -->
+    <div class="progress-bar" id="progressBar"></div>
+
+    <!-- SLIDES (swap image URLs with your own!) -->
+    <div class="slide active">
+      <img src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1200&q=80" alt="Mountain Sunrise"/>
+      <div class="caption">
+        <span class="caption-tag">Landscape</span>
+        <h2>Mountain Sunrise</h2>
+        <p>Golden light breaks over the alpine peaks at dawn.</p>
+      </div>
+    </div>
+
+    <div class="slide">
+      <img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1200&q=80" alt="Ocean Horizon"/>
+      <div class="caption">
+        <span class="caption-tag">Seascape</span>
+        <h2>Ocean Horizon</h2>
+        <p>Where the water meets the endless sky.</p>
+      </div>
+    </div>
+
+    <div class="slide">
+      <img src="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1200&q=80" alt="Forest Path"/>
+      <div class="caption">
+        <span class="caption-tag">Nature</span>
+        <h2>Forest Path</h2>
+        <p>A quiet trail winding through an ancient woodland.</p>
+      </div>
+    </div>
+
+    <div class="slide">
+      <img src="https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=1200&q=80" alt="City at Night"/>
+      <div class="caption">
+        <span class="caption-tag">Urban</span>
+        <h2>City at Night</h2>
+        <p>The pulse of the city reflected in ten thousand lights.</p>
+      </div>
+    </div>
+
+    <div class="slide">
+      <img src="https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=1200&q=80" alt="Desert Dunes"/>
+      <div class="caption">
+        <span class="caption-tag">Desert</span>
+        <h2>Desert Dunes</h2>
+        <p>Sculpted by wind, painted in amber and shadow.</p>
+      </div>
+    </div>
+
+  </div><!-- /slider-container -->
+
+  <!-- CONTROLS ROW -->
+  <div class="controls-row">
+    <button class="btn-playpause" id="playPauseBtn" onclick="toggleAutoPlay()">&#9646;&#9646; Pause</button>
+    <div class="dots" id="dotsContainer"></div>
+  </div>
+
+  <!-- THUMBNAILS (Extra Credit) -->
+  <div class="thumbnails" id="thumbnails"></div>
+
+</section>
+
+<!-- ── ABOUT ── -->
+<section class="about-section" id="about">
+  <h2>About This Gallery</h2>
+  <p>This gallery was built as part of a web development course project, showcasing an interactive auto-play image slider using HTML, CSS, and vanilla JavaScript. Each slide features forward and backward navigation controls, an auto-progress timer, thumbnail previews, and caption overlays.</p>
+</section>
+
+<footer>
+  Built with HTML, CSS &amp; JavaScript &nbsp;·&nbsp; <span>MyPortfolio</span> &nbsp;·&nbsp; 2025
+</footer>
+
+<!-- ── JAVASCRIPT ── -->
+<script>
+  // ── DATA ──────────────────────────────────────────────────────────────
+  let currentIndex = 0;        // tracks active slide (uses `let`)
+  let autoPlayTimer = null;    // holds the interval reference
+  let isPlaying = true;
+  let progressTimer = null;
+
+  const INTERVAL_MS = 4000;    // ms between auto slides
+  const slides = document.querySelectorAll('.slide');
+  const totalCount = slides.length;
+  const dotsContainer = document.getElementById('dotsContainer');
+  const thumbsContainer = document.getElementById('thumbnails');
+  const progressBar = document.getElementById('progressBar');
+  const playPauseBtn = document.getElementById('playPauseBtn');
+
+  document.getElementById('totalSlides').textContent = totalCount;
+
+  // ── BUILD DOTS & THUMBNAILS (uses `for`) ──────────────────────────────
+  for (let i = 0; i < totalCount; i++) {
+    // Dot
+    const dot = document.createElement('button');
+    dot.className = 'dot' + (i === 0 ? ' active' : '');
+    dot.setAttribute('aria-label', 'Go to slide ' + (i + 1));
+    dot.addEventListener('click', function() { goToSlide(i); });
+    dotsContainer.appendChild(dot);
+
+    // Thumbnail
+    const thumb = document.createElement('div');
+    thumb.className = 'thumb' + (i === 0 ? ' active' : '');
+    const imgSrc = slides[i].querySelector('img').src;
+    thumb.innerHTML = '<img src="' + imgSrc + '" alt="Slide ' + (i + 1) + '">';
+    thumb.addEventListener('click', function() { goToSlide(i); });
+    thumbsContainer.appendChild(thumb);
+  }
+
+  // ── SHOW SLIDE FUNCTION ────────────────────────────────────────────────
+  function showSlide(index) {
+    // Loop using `for` to reset all slides, dots, thumbs
+    for (let i = 0; i < totalCount; i++) {
+      slides[i].classList.remove('active');
+      dotsContainer.children[i].classList.remove('active');
+      thumbsContainer.children[i].classList.remove('active');
+    }
+
+    // Wrap index (loop around)
+    if (index >= totalCount) { currentIndex = 0; }
+    else if (index < 0)      { currentIndex = totalCount - 1; }
+    else                     { currentIndex = index; }
+
+    slides[currentIndex].classList.add('active');
+    dotsContainer.children[currentIndex].classList.add('active');
+    thumbsContainer.children[currentIndex].classList.add('active');
+    document.getElementById('currentSlide').textContent = currentIndex + 1;
+
+    // Scroll active thumbnail into view
+    thumbsContainer.children[currentIndex].scrollIntoView({
+      behavior: 'smooth', block: 'nearest', inline: 'center'
+    });
+
+    resetProgress();
+  }
+
+  // ── NAVIGATION FUNCTIONS ───────────────────────────────────────────────
+  function changeSlide(direction) {
+    showSlide(currentIndex + direction);
+    if (isPlaying) restartAutoPlay();
+  }
+
+  function goToSlide(index) {
+    showSlide(index);
+    if (isPlaying) restartAutoPlay();
+  }
+
+  // ── AUTO-PLAY FUNCTIONS ────────────────────────────────────────────────
+  function startAutoPlay() {
+    autoPlayTimer = setInterval(function() {
+      showSlide(currentIndex + 1);
+    }, INTERVAL_MS);
+    isPlaying = true;
+    playPauseBtn.innerHTML = '&#9646;&#9646; Pause';
+    startProgress();
+  }
+
+  function stopAutoPlay() {
+    clearInterval(autoPlayTimer);
+    autoPlayTimer = null;
+    isPlaying = false;
+    playPauseBtn.innerHTML = '&#9654; Play';
+    clearProgress();
+  }
+
+  function restartAutoPlay() {
+    clearInterval(autoPlayTimer);
+    startAutoPlay();
+  }
+
+  function toggleAutoPlay() {
+    if (isPlaying) { stopAutoPlay(); }
+    else           { startAutoPlay(); }
+  }
+
+  // ── PROGRESS BAR ──────────────────────────────────────────────────────
+  let progressStart = null;
+
+  function startProgress() {
+    clearProgress();
+    progressStart = Date.now();
+    function step() {
+      if (!isPlaying) return;
+      let elapsed = Date.now() - progressStart;
+      let pct = Math.min((elapsed / INTERVAL_MS) * 100, 100);
+      progressBar.style.width = pct + '%';
+      if (pct < 100) { progressTimer = requestAnimationFrame(step); }
+    }
+    progressTimer = requestAnimationFrame(step);
+  }
+
+  function resetProgress() {
+    progressBar.style.width = '0%';
+    if (isPlaying) { startProgress(); }
+  }
+
+  function clearProgress() {
+    cancelAnimationFrame(progressTimer);
+    progressBar.style.width = '0%';
+    progressStart = null;
+  }
+
+  // ── KEYBOARD NAVIGATION ────────────────────────────────────────────────
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'ArrowLeft')  changeSlide(-1);
+    if (e.key === 'ArrowRight') changeSlide(1);
+    if (e.key === ' ')          { e.preventDefault(); toggleAutoPlay(); }
+  });
+
+  // ── TOUCH SWIPE ───────────────────────────────────────────────────────
+  let touchStartX = 0;
+  const sliderEl = document.getElementById('slider');
+
+  sliderEl.addEventListener('touchstart', function(e) {
+    touchStartX = e.changedTouches[0].screenX;
+  }, { passive: true });
+
+  sliderEl.addEventListener('touchend', function(e) {
+    let diff = touchStartX - e.changedTouches[0].screenX;
+    if (Math.abs(diff) > 40) {
+      changeSlide(diff > 0 ? 1 : -1);
+    }
+  }, { passive: true });
+
+  // ── INIT ──────────────────────────────────────────────────────────────
+  startAutoPlay();
+</script>
+
+</body>
+</html>
